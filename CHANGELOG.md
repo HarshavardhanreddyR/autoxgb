@@ -157,6 +157,8 @@ package and the command stay `autoxgb`.
   origin, and `AUTOXGB_ALLOWED_HOSTS` to change the Host check. A wildcard origin is refused.
 
 ### Fixed
+- `TimeSeriesDecomposer` rejects a period that is not an integer >= 2,
+  and `decompose(period=0)` no longer falls back to the constructor's period (#254).
 - `ModelRegistry.register_model` and `promote_model` now reject unsupported stage
   names before registry metadata or model files are changed (#228).
 - Temporal forecast metrics, including `calculate_all`, raise `ValueError` when

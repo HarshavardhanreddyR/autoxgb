@@ -73,6 +73,40 @@ class TestTimeSeriesDecomposer:
         with pytest.raises(ValueError, match="model must be"):
             TimeSeriesDecomposer(model="invalid")
 
+    @pytest.mark.parametrize("method", ["STL", "classical"])
+    @pytest.mark.parametrize("period", [0, 1, -7, 2.5, True, False, "7", np.bool_(True)])
+    def test_decompose_rejects_invalid_period(self, seasonal_series, method, period):
+        decomposer = TimeSeriesDecomposer(method=method, period=7)
+        with pytest.raises(ValueError, match="period must be an integer >= 2"):
+            decomposer.decompose(seasonal_series, period=period)
+
+    @pytest.mark.parametrize("period", [0, 1, -3, 2.5, True, False, "7"])
+    def test_constructor_rejects_invalid_period(self, period):
+        with pytest.raises(ValueError, match="period must be an integer >= 2"):
+            TimeSeriesDecomposer(period=period)
+
+    @pytest.mark.parametrize("method", ["STL", "classical"])
+    @pytest.mark.parametrize("period", [7, np.int64(7)])
+    def test_valid_period_and_override(self, seasonal_series, method, period):
+        decomposer = TimeSeriesDecomposer(method=method, period=period)
+        default = decomposer.decompose(seasonal_series)
+        explicit = decomposer.decompose(seasonal_series, period=period)
+
+        for key in ("trend", "seasonal", "residual"):
+            pd.testing.assert_series_equal(default[key], explicit[key])
+
+    @pytest.mark.parametrize("method", ["STL", "classical"])
+    def test_missing_period_raises_error(self, seasonal_series, method):
+        decomposer = TimeSeriesDecomposer(method=method)
+        with pytest.raises(ValueError, match="Period must be specified"):
+            decomposer.decompose(seasonal_series)
+
+    @pytest.mark.parametrize("method", ["STL", "classical"])
+    def test_period_must_be_less_than_data_length(self, seasonal_series, method):
+        decomposer = TimeSeriesDecomposer(method=method)
+        with pytest.raises(ValueError, match="must be less than data length"):
+            decomposer.decompose(seasonal_series, period=len(seasonal_series))
+
     def test_decompose_stl_additive(self, seasonal_series):
         """Test STL decomposition with additive model."""
         decomposer = TimeSeriesDecomposer(method="STL", period=7, model="additive")
